@@ -1,0 +1,11 @@
+{
+    "mcpServers": {
+        "paper": {
+            "serverUrl": "https://n8n-cwe4.onrender.com/home/workflows/mcp"
+        },
+        "n8n-mcp": {
+            "serverUrl": "https://n8n-cwe4.onrender.com/mcp-server/http",
+            "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhMmMwOWFmZS01OWJkLTQyODUtOGVjNS00NzY1ZmJiODM3YjkiLCJpc3MiOiJuOG4iLCJhdWQiOiJtY3Atc2VydmVyLWFwaSIsImp0aSI6ImQwYmU0MmJiLWIwMjQtNDIxNi1hNTA4LTQ5ZDQ5NzZhMGNhZiIsImlhdCI6MTc3Nzc2Mzk5Nn0.7X3yv4Xr2OUo3NGyMzlThxN5plX09mpd9j6kRyr0phA"
+        }
+    }
+}

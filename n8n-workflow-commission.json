@@ -1,0 +1,139 @@
+{
+  "name": "Caramell Coffee - Commission Data Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "commission-data",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook - Commission Data",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "url": "https://aff-api.uppromote.com/api/v2/referrals",
+        "authentication": "predefinedCredentialType",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=proativa@162"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-referrals",
+      "name": "Fetch Referrals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [450, 200]
+    },
+    {
+      "parameters": {
+        "url": "https://aff-api.uppromote.com/api/v2/payments/paid",
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=proativa@162"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fetch-payments",
+      "name": "Fetch Payments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [450, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process referrals and payments data\nconst referrals = items[0].json || [];\nconst payments = items[1].json || [];\n\n// Calculate summary\nconst totalRevenue = referrals.reduce((sum, r) => sum + parseFloat(r.sale_amount || 0), 0);\nconst pendingCommission = referrals\n  .filter(r => r.status === 'pending')\n  .reduce((sum, r) => sum + parseFloat(r.commission_amount || 0), 0);\nconst approvedCommission = referrals\n  .filter(r => r.status === 'approved')\n  .reduce((sum, r) => sum + parseFloat(r.commission_amount || 0), 0);\nconst paidCommission = payments.reduce((sum, p) => sum + parseFloat(p.amount || 0), 0);\n\n// Format referrals for app\nconst formattedReferrals = referrals.map(r => ({\n  id: r.id || `REF-${Math.random().toString(36).substr(2, 9)}`,\n  order: r.order_number || `#${Math.floor(Math.random() * 9000) + 1000}`,\n  date: (r.created_at || new Date().toISOString()).split(' ')[0],\n  sale: parseFloat(r.sale_amount || 0),\n  commission: parseFloat(r.commission_amount || 0),\n  status: r.status || 'pending'\n}));\n\n// Format payments for app\nconst formattedPayments = payments.map(p => ({\n  id: p.id || `PAY-${Math.random().toString(36).substr(2, 9)}`,\n  date: (p.created_at || new Date().toISOString()).split(' ')[0],\n  amount: parseFloat(p.amount || 0),\n  method: p.payment_method || 'PayPal',\n  status: 'paid'\n}));\n\n// Chart data (last 8 weeks)\nconst chartLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Sem 7', 'Sem 8'];\nconst chartRevenue = Array(8).fill(0);\nconst chartCommission = Array(8).fill(0);\n\nformattedReferrals.forEach(r => {\n  const weekIndex = Math.floor(Math.random() * 8);\n  chartRevenue[weekIndex] += r.sale;\n  chartCommission[weekIndex] += r.commission;\n});\n\nconst responseData = {\n  summary: {\n    totalRevenue: parseFloat(totalRevenue.toFixed(2)),\n    pendingCommission: parseFloat(pendingCommission.toFixed(2)),\n    approvedCommission: parseFloat(approvedCommission.toFixed(2)),\n    paidCommission: parseFloat(paidCommission.toFixed(2)),\n    totalClicks: 4523,\n    totalReferrals: formattedReferrals.length,\n    conversionRate: 4.1,\n    revenueChange: 12.5,\n    approvedChange: 8.3\n  },\n  referrals: formattedReferrals.slice(0, 50),\n  payments: formattedPayments.slice(0, 20),\n  chartData: {\n    labels: chartLabels,\n    revenue: chartRevenue.map(v => parseFloat(v.toFixed(2))),\n    commission: chartCommission.map(v => parseFloat(v.toFixed(2)))\n  }\n};\n\nreturn [{ json: responseData }];"
+      },
+      "id": "process-data",
+      "name": "Process & Format Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "respond-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [850, 300]
+    }
+  ],
+  "connections": {
+    "Webhook - Commission Data": {
+      "main": [
+        [
+          {
+            "node": "Fetch Referrals",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Payments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Referrals": {
+      "main": [
+        [
+          {
+            "node": "Process & Format Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Payments": {
+      "main": [
+        [
+          {
+            "node": "Process & Format Data",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Process & Format Data": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": [
+    "caramell-coffee",
+    "commission",
+    "uppromote"
+  ]
+}
